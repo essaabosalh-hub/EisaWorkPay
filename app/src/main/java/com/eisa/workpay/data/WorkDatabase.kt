@@ -3,7 +3,6 @@ package com.eisa.workpay.data
 import android.content.Context
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
 
 @Entity(tableName = "shifts", indices = [Index("workDate")])
 data class ShiftEntity(
@@ -60,7 +59,3 @@ abstract class WorkDatabase : RoomDatabase() {
     }
     }
 }
-
-fun cycleStart(date: LocalDate): LocalDate = if (date.dayOfMonth >= 25) date.withDayOfMonth(25) else date.minusMonths(1).withDayOfMonth(25)
-fun cycleEndExclusive(start: LocalDate): LocalDate = start.plusMonths(1).withDayOfMonth(25)
-fun cycleLabel(start: LocalDate): String = "${start.monthValue}/${start.year}"

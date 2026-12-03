@@ -58,7 +58,7 @@ fun EisaApp(db: WorkDatabase) {
     val settings by dao.settings().collectAsStateWithLifecycle(null)
     var tab by remember { mutableIntStateOf(0) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
-    var cycle by remember { mutableStateOf(cycleStart(LocalDate.now())) }
+    var cycle by remember { mutableStateOf(PayrollCalculator.cycleStart(LocalDate.now())) }
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ShiftEntity?>(null) }
     var showWage by remember { mutableStateOf(false) }
@@ -122,7 +122,7 @@ private fun formatPay(values: Map<String, Double>): String = if (values.isEmpty(
 @Composable fun HomeScreen(cycle: LocalDate, hours: Double, days: Int, pay: String, rate: Double, currency: String, goal: Double, onAdd: () -> Unit, onCyclePrev: () -> Unit, onCycleNext: () -> Unit) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         item { Text("أهلاً بك في دفتر دوامك", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE، dd MMMM yyyy", Locale("ar"))), color = Color.Gray) }
-        item { CardBox { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("دورة راتب ${cycle.month.getDisplayName(java.time.format.TextStyle.FULL, Locale("ar"))} ${cycle.year}", fontWeight = FontWeight.Bold); Row { IconButton(onClick = onCyclePrev) { Icon(Icons.Default.ChevronLeft, null) }; IconButton(onClick = onCycleNext) { Icon(Icons.Default.ChevronRight, null) } } }; Text("${cycle.format(fmt)} – ${cycleEndExclusive(cycle).minusDays(1).format(fmt)}", color = Color.Gray) } }
+        item { CardBox { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("دورة راتب ${cycle.month.getDisplayName(java.time.format.TextStyle.FULL, Locale("ar"))} ${cycle.year}", fontWeight = FontWeight.Bold); Row { IconButton(onClick = onCyclePrev) { Icon(Icons.Default.ChevronLeft, null) }; IconButton(onClick = onCycleNext) { Icon(Icons.Default.ChevronRight, null) } } }; Text("${cycle.format(fmt)} – ${PayrollCalculator.cycleEndExclusive(cycle).minusDays(1).format(fmt)}", color = Color.Gray) } }
         item { CardBox { Metric("إجمالي الساعات", "%.2f ساعة".format(hours)); Metric("أيام الدوام المسجلة", days.toString()); Metric("أجرة الساعة الحالية", "${"%.2f".format(rate)} $currency"); Metric("المستحق حتى الآن", pay); Metric("متوسط ساعات يوم الدوام", if (days > 0) "%.2f ساعة".format(hours / days) else "0 ساعة") } }
         item { CardBox { Text("هدف ساعات الدورة", fontWeight = FontWeight.Bold); LinearProgressIndicator(progress = { (hours / goal.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)); Text("%.1f%% من هدف %.0f ساعة".format(hours / goal.coerceAtLeast(1.0) * 100, goal)) } }
         item { Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("تسجيل مناوبة جديدة") } }
@@ -147,7 +147,7 @@ private fun formatPay(values: Map<String, Double>): String = if (values.isEmpty(
 }
 
 @Composable fun PayrollScreen(cycle: LocalDate, shifts: List<ShiftEntity>, pay: Map<String, Double>, currency: String, onPrev: () -> Unit, onNext: () -> Unit, onEditDay: (LocalDate) -> Unit) {
-    val end = cycleEndExclusive(cycle)
+    val end = PayrollCalculator.cycleEndExclusive(cycle)
     val allDays = generateSequence(cycle) { d -> d.plusDays(1).takeIf { it.isBefore(end) } }.toList()
     val daily = shifts.groupBy { it.workDate }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
